@@ -580,9 +580,7 @@ export async function executeStudioOperation(
       break;
     }
     case 'edit-pdf': {
-      const { FlattenPDFProcessor } = await import('@/lib/pdf/processors/flatten');
-      processor = new FlattenPDFProcessor();
-      break;
+      throw new Error('Edit PDF must be opened in the direct editor.');
     }
     default:
       throw new Error(`Unsupported studio in-place tool: ${toolId}`);

@@ -400,8 +400,9 @@ function setupExitAndFileInput() {
   const exitBtn = document.getElementById('exitEditor');
   if (exitBtn) {
     exitBtn.addEventListener('click', () => {
+      if (urlParams.get('host') === 'studio' && !window.confirm('Close the editor and discard unsaved changes?')) return;
       if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'PDFCRAFT_EXIT_EDITOR' }, '*');
+        window.parent.postMessage({ type: 'PDFCRAFT_EXIT_EDITOR' }, window.location.origin);
       }
     });
   }
@@ -441,6 +442,7 @@ function setupHostBridge() {
   }
 
   window.addEventListener('message', async (event) => {
+    if (event.origin !== window.location.origin || event.source !== window.parent) return;
     const { type, payload } = event.data || {};
     if (type === 'PDFCRAFT_THEME_CHANGE') {
       applyTheme(Boolean(payload?.isDark));
@@ -448,7 +450,7 @@ function setupHostBridge() {
     }
     if (type === 'PDFCRAFT_LOAD_PDF' && payload) {
       try {
-        console.log('[DirectEditor] Received PDF payload from parent:', payload);
+        console.log('[DirectEditor] Received PDF from parent');
         let fileObj = null;
         const fileName = payload.name || 'document.pdf';
         if (payload instanceof File) {
@@ -467,32 +469,34 @@ function setupHostBridge() {
           console.log('[DirectEditor] Engine ready status:', ready, 'opening file:', fileObj.name, fileObj.size);
           await appModule.openFile(fileObj);
           if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'PDFCRAFT_LOADED_SUCCESS', name: fileObj.name }, '*');
+            window.parent.postMessage({ type: 'PDFCRAFT_LOADED_SUCCESS', name: fileObj.name }, window.location.origin);
           }
         }
       } catch (err) {
         console.error('[DirectEditor] Failed to open PDF from parent message:', err);
+        window.parent.postMessage({ type: 'PDFCRAFT_LOAD_ERROR', message: 'Could not open this PDF in the direct editor.' }, window.location.origin);
       }
     }
   });
 
   // Notify parent we are ready
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'PDFCRAFT_EDITOR_READY' }, '*');
+    window.parent.postMessage({ type: 'PDFCRAFT_EDITOR_READY' }, window.location.origin);
   }
 }
 
 // Save Callback
 function setupSaveCallback() {
   if (typeof appModule.setOnSaved === 'function') {
-    appModule.setOnSaved((kb, fileName) => {
+    appModule.setOnSaved((kb, fileName, bytes) => {
       console.log('[DirectEditor] File saved:', fileName, kb, 'KB');
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({
           type: 'PDFCRAFT_SAVE_SUCCESS',
           fileName: fileName || 'edited-document.pdf',
-          sizeKb: kb
-        }, '*');
+          sizeKb: kb,
+          bytes: bytes || null
+        }, window.location.origin);
       }
     });
   }
@@ -501,7 +505,7 @@ function setupSaveCallback() {
 // Preload bundled Chinese font (Noto Sans SC) for universal CJK editing support
 async function loadBundledChineseFont() {
   try {
-    const res = await fetch('/fonts/NotoSansSC-Regular.ttf');
+    const res = await fetch(new URL('../fonts/NotoSansSC-Regular.ttf', import.meta.url));
     if (!res.ok) {
       console.warn('[DirectEditor] Bundled Chinese font not found (HTTP ' + res.status + ')');
       return;
@@ -581,7 +585,7 @@ async function loadBundledChineseFont() {
 // written into PDFs on any device, even when no Arabic system font is installed.
 async function loadBundledArabicFont() {
   try {
-    const res = await fetch('/fonts/NotoNaskhArabic-Regular.ttf');
+    const res = await fetch(new URL('../fonts/NotoNaskhArabic-Regular.ttf', import.meta.url));
     if (!res.ok) {
       console.warn('[DirectEditor] Bundled Arabic font not found (HTTP ' + res.status + ')');
       return;
@@ -616,7 +620,7 @@ async function loadBundledArabicFont() {
 // machine has no system font with Cyrillic glyphs (typical on Linux/Firefox/Safari).
 async function loadBundledCyrillicFont() {
   try {
-    const res = await fetch('/fonts/LiberationSans-Regular.ttf');
+    const res = await fetch(new URL('../fonts/LiberationSans-Regular.ttf', import.meta.url));
     if (!res.ok) {
       console.warn('[DirectEditor] Bundled Cyrillic font not found (HTTP ' + res.status + ')');
       return;
@@ -657,6 +661,12 @@ async function init() {
   setupExitAndFileInput();
   setupSaveCallback();
   setupHostBridge();
+  if (urlParams.get('host') === 'studio') {
+    const label = document.querySelector('label[for="file"]');
+    if (label) label.hidden = true;
+    const saveLabel = document.querySelector('#save span');
+    if (saveLabel) saveLabel.textContent = 'Apply to Studio';
+  }
 
   try {
     const ready = await appModule.engineReady;

@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { StudioLeftRail } from './StudioLeftRail';
 import { StudioToolDrawer } from './StudioToolDrawer';
+import { StudioDirectEditor } from './StudioDirectEditor';
 import {
   executeStudioOperation,
   executeStudioExport,
@@ -133,6 +134,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
 
   // Studio UI states
   const [activeToolId, setActiveToolId] = useState<StudioToolId | null>(null);
+  const [editSession, setEditSession] = useState<{ id: string; name: string; blob: Blob } | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
@@ -386,6 +388,30 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
     },
     [handleAddFiles]
   );
+
+  const selectTool = useCallback((toolId: StudioToolId | null) => {
+    if (toolId === 'edit-pdf' && activeDoc) {
+      setActiveToolId(null);
+      setEditSession({ id: activeDoc.id, name: activeDoc.name, blob: activeDoc.currentBlob });
+    } else {
+      setActiveToolId(toolId);
+    }
+  }, [activeDoc]);
+
+  const closeDirectEditor = useCallback(() => setEditSession(null), []);
+  const saveDirectEditor = useCallback((blob: Blob | null) => {
+    if (blob && editSession) {
+      setDocuments((docs) => docs.map((doc) => doc.id === editSession.id ? {
+        ...doc,
+        currentBlob: blob,
+        historyStack: [...doc.historyStack, { blob: doc.currentBlob, name: doc.name, action: 'Edit PDF' }],
+        redoStack: [],
+      } : doc));
+      addStudioRecentTool('edit-pdf');
+      notify('success', isZh ? 'PDF 编辑已应用' : 'PDF edits applied to Studio');
+    }
+    setEditSession(null);
+  }, [editSession, isZh, notify]);
 
   // Apply a tool operation in-place on current active document
   const handleApplyTool = useCallback(
@@ -803,6 +829,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
       onDrop={handleDrop}
       className={`h-screen flex flex-col bg-[hsl(var(--color-background))] select-none ${className}`.trim()}
     >
+      {editSession && <StudioDirectEditor file={editSession.blob} name={editSession.name} locale={validLocale} onSave={saveDirectEditor} onClose={closeDirectEditor} />}
       {/* Studio Header (Compact Toolbar - 52px) */}
       <header className="h-[52px] flex-shrink-0 border-b border-[hsl(var(--color-border))] bg-[hsl(var(--color-card)/0.9)] backdrop-blur-md px-4 flex items-center justify-between z-30 relative">
         {/* Left: Brand & File Info */}
@@ -1145,7 +1172,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
             {/* Left Rail Toolbar */}
             <StudioLeftRail
               activeToolId={activeToolId}
-              onSelectTool={setActiveToolId}
+              onSelectTool={selectTool}
               isCollapsed={isSidebarCollapsed}
               onToggleCollapse={toggleSidebarCollapse}
               disabled={isApplying}
