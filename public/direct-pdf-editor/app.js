@@ -9421,6 +9421,11 @@ async function openFile(file, sourceUrl = null, knownBytes) {
 
 async function saveFile() {
   endEdit(true);
+  const studioMode = new URLSearchParams(window.location.search).get('host') === 'studio';
+  if (studioMode && !state.dirty) {
+    if (onSaved) onSaved(0, state.fileName, null);
+    return;
+  }
   const incremental = (state.docInfo?.signatures || 0) > 0;
   let bytes = await P().saveSpliced(
     incremental ? { incremental: true } : undefined
@@ -9443,15 +9448,17 @@ async function saveFile() {
   } catch (e) {
     console.warn('tag surgery skipped:', e);
   }
-  const blob = new Blob([bytes], { type: 'application/pdf' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = state.fileName;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  if (!studioMode) {
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = state.fileName;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
   state.dirty = false;
   const savedKb = (bytes.length / 1024) | 0;
-  if (onSaved) onSaved(savedKb, state.fileName);
+  if (onSaved) onSaved(savedKb, state.fileName, studioMode ? bytes : null);
   else toast('Saved ' + savedKb + ' KB');
 }
 
