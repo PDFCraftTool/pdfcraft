@@ -14,6 +14,7 @@ import type {
 import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
 import { loadPdfLib } from '../loader';
+import { retainPageLabels } from '../utils/page-labels';
 
 /**
  * Delete options for page deletion
@@ -158,6 +159,15 @@ export class DeletePagesPDFProcessor extends BasePDFProcessor {
 
         sourcePdf.removePage(pageIndex);
       }
+
+      // Page labels are keyed by page index, so the remaining pages would
+      // otherwise take over the labels of the pages that followed them.
+      const deleted = new Set(uniquePages);
+      const keptPageIndices: number[] = [];
+      for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
+        if (!deleted.has(pageIndex + 1)) keptPageIndices.push(pageIndex);
+      }
+      retainPageLabels(pdfLib, sourcePdf, keptPageIndices);
 
       this.updateProgress(90, 'Saving modified PDF...');
 
