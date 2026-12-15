@@ -18,6 +18,8 @@ export interface PageNumberOptions {
   fontColor?: string;
   margin?: number;
   skipFirstPage?: boolean;
+  // First page that gets a number; overrides skipFirstPage
+  firstNumberedPage?: number;
   prefix?: string;
   suffix?: string;
   customFormat?: string;
@@ -25,6 +27,19 @@ export interface PageNumberOptions {
   pageMode?: 'all' | 'odd-only' | 'even-only' | 'odd-even-different';
   oddPosition?: 'bottom-center' | 'bottom-left' | 'bottom-right' | 'top-center' | 'top-left' | 'top-right';
   evenPosition?: 'bottom-center' | 'bottom-left' | 'bottom-right' | 'top-center' | 'top-left' | 'top-right';
+}
+
+/**
+ * Map physical pages to printed numbers. Pages before `first` stay
+ * blank; `first` itself prints startNumber.
+ */
+export function getPageNumbering(
+  totalPages: number,
+  options: Pick<PageNumberOptions, 'startNumber' | 'skipFirstPage' | 'firstNumberedPage'>
+): { first: number; offset: number; total: number } {
+  const first = options.firstNumberedPage ?? (options.skipFirstPage ? 2 : 1);
+  const offset = (options.startNumber || 1) - first;
+  return { first, offset, total: totalPages + offset };
 }
 
 export class PageNumbersProcessor extends BasePDFProcessor {
@@ -63,6 +78,15 @@ export class PageNumbersProcessor extends BasePDFProcessor {
       const font = await pdf.embedFont(pdfLib.StandardFonts.Helvetica);
       const totalPages = pdf.getPageCount();
       const skipSet = new Set(pageNumOptions.skipPages || []);
+      const numbering = getPageNumbering(totalPages, pageNumOptions);
+
+      const { firstNumberedPage } = pageNumOptions;
+      if (firstNumberedPage !== undefined && !(firstNumberedPage >= 1 && firstNumberedPage <= totalPages)) {
+        return this.createErrorOutput(
+          PDFErrorCode.INVALID_OPTIONS,
+          `The first numbered page must be between 1 and ${totalPages}.`
+        );
+      }
 
       // Parse font color from hex
       const colorHex = pageNumOptions.fontColor || '#000000';
@@ -82,8 +106,8 @@ export class PageNumbersProcessor extends BasePDFProcessor {
         const isOddPage = pageNum % 2 === 1;
         const pageMode = pageNumOptions.pageMode || 'all';
 
-        // Skip first page if option is set
-        if (pageNumOptions.skipFirstPage && pageNum === 1) continue;
+        // Pages before the first numbered page stay blank
+        if (pageNum < numbering.first) continue;
 
         // Skip pages in skipPages array
         if (skipSet.has(pageNum)) continue;
@@ -95,8 +119,8 @@ export class PageNumbersProcessor extends BasePDFProcessor {
         const page = pdf.getPage(i);
         const { width, height, place } = getPageView(page);
 
-        const displayNum = (pageNumOptions.startNumber || 1) + i - (pageNumOptions.skipFirstPage ? 1 : 0);
-        const adjustedTotal = totalPages - (pageNumOptions.skipFirstPage ? 1 : 0) + (pageNumOptions.startNumber || 1) - 1;
+        const displayNum = pageNum + numbering.offset;
+        const adjustedTotal = numbering.total;
         let text = '';
 
         switch (pageNumOptions.format) {
