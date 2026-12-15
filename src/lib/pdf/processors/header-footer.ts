@@ -8,6 +8,10 @@ import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
 import { loadPdfLib } from '../loader';
 import { getPageView } from '../page-view';
+import { drawMarked, removeMarkedStreams } from '../marked-streams';
+
+// Marks the content streams this processor adds
+const STREAM_KEY = 'PDFCraftHeaderFooter';
 
 export interface HeaderFooterOptions {
   header?: {
@@ -96,6 +100,8 @@ export class HeaderFooterProcessor extends BasePDFProcessor {
       };
       const pagesToProcess = parsePageRange(hfOptions.pageRange, totalPages);
 
+      removeMarkedStreams(pdfLib, pdf, STREAM_KEY);
+
       this.updateProgress(30, 'Adding headers and footers...');
 
       for (let i = 0; i < totalPages; i++) {
@@ -127,45 +133,47 @@ export class HeaderFooterProcessor extends BasePDFProcessor {
           page.drawText(text, { x: at.x, y: at.y, size: fontSize, font, color, rotate: pdfLib.degrees(at.angle) });
         };
 
-        // Draw header
-        if (hfOptions.header) {
-          const headerY = height - margin;
+        drawMarked(pdfLib, page, STREAM_KEY, () => {
+          // Draw header
+          if (hfOptions.header) {
+            const headerY = height - margin;
 
-          if (hfOptions.header.left) {
-            const text = replacePlaceholders(hfOptions.header.left);
-            drawAt(text, margin, headerY);
+            if (hfOptions.header.left) {
+              const text = replacePlaceholders(hfOptions.header.left);
+              drawAt(text, margin, headerY);
+            }
+            if (hfOptions.header.center) {
+              const text = replacePlaceholders(hfOptions.header.center);
+              const textWidth = font.widthOfTextAtSize(text, fontSize);
+              drawAt(text, (width - textWidth) / 2, headerY);
+            }
+            if (hfOptions.header.right) {
+              const text = replacePlaceholders(hfOptions.header.right);
+              const textWidth = font.widthOfTextAtSize(text, fontSize);
+              drawAt(text, width - margin - textWidth, headerY);
+            }
           }
-          if (hfOptions.header.center) {
-            const text = replacePlaceholders(hfOptions.header.center);
-            const textWidth = font.widthOfTextAtSize(text, fontSize);
-            drawAt(text, (width - textWidth) / 2, headerY);
-          }
-          if (hfOptions.header.right) {
-            const text = replacePlaceholders(hfOptions.header.right);
-            const textWidth = font.widthOfTextAtSize(text, fontSize);
-            drawAt(text, width - margin - textWidth, headerY);
-          }
-        }
 
-        // Draw footer
-        if (hfOptions.footer) {
-          const footerY = margin;
+          // Draw footer
+          if (hfOptions.footer) {
+            const footerY = margin;
 
-          if (hfOptions.footer.left) {
-            const text = replacePlaceholders(hfOptions.footer.left);
-            drawAt(text, margin, footerY);
+            if (hfOptions.footer.left) {
+              const text = replacePlaceholders(hfOptions.footer.left);
+              drawAt(text, margin, footerY);
+            }
+            if (hfOptions.footer.center) {
+              const text = replacePlaceholders(hfOptions.footer.center);
+              const textWidth = font.widthOfTextAtSize(text, fontSize);
+              drawAt(text, (width - textWidth) / 2, footerY);
+            }
+            if (hfOptions.footer.right) {
+              const text = replacePlaceholders(hfOptions.footer.right);
+              const textWidth = font.widthOfTextAtSize(text, fontSize);
+              drawAt(text, width - margin - textWidth, footerY);
+            }
           }
-          if (hfOptions.footer.center) {
-            const text = replacePlaceholders(hfOptions.footer.center);
-            const textWidth = font.widthOfTextAtSize(text, fontSize);
-            drawAt(text, (width - textWidth) / 2, footerY);
-          }
-          if (hfOptions.footer.right) {
-            const text = replacePlaceholders(hfOptions.footer.right);
-            const textWidth = font.widthOfTextAtSize(text, fontSize);
-            drawAt(text, width - margin - textWidth, footerY);
-          }
-        }
+        });
 
         this.updateProgress(30 + (60 * (i + 1) / totalPages), `Processing page ${pageNum}...`);
       }

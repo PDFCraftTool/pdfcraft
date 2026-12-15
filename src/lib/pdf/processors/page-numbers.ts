@@ -8,6 +8,7 @@ import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
 import { loadPdfLib } from '../loader';
 import { getPageView } from '../page-view';
+import { drawMarked, removeMarkedStreams } from '../marked-streams';
 
 export interface PageNumberOptions {
   position?: 'bottom-center' | 'bottom-left' | 'bottom-right' | 'top-center' | 'top-left' | 'top-right';
@@ -41,6 +42,9 @@ export function getPageNumbering(
   const offset = (options.startNumber || 1) - first;
   return { first, offset, total: totalPages + offset };
 }
+
+// Marks the content streams this processor adds
+const STREAM_KEY = 'PDFCraftPageNumber';
 
 export class PageNumbersProcessor extends BasePDFProcessor {
   async process(input: ProcessInput, onProgress?: ProgressCallback): Promise<ProcessOutput> {
@@ -87,6 +91,8 @@ export class PageNumbersProcessor extends BasePDFProcessor {
           `The first numbered page must be between 1 and ${totalPages}.`
         );
       }
+
+      removeMarkedStreams(pdfLib, pdf, STREAM_KEY);
 
       // Parse font color from hex
       const colorHex = pageNumOptions.fontColor || '#000000';
@@ -184,7 +190,9 @@ export class PageNumbersProcessor extends BasePDFProcessor {
         }
 
         const at = place(x, y);
-        page.drawText(text, { x: at.x, y: at.y, size: fontSize, font, color, rotate: pdfLib.degrees(at.angle) });
+        drawMarked(pdfLib, page, STREAM_KEY, () => {
+          page.drawText(text, { x: at.x, y: at.y, size: fontSize, font, color, rotate: pdfLib.degrees(at.angle) });
+        });
         this.updateProgress(30 + (60 * (i + 1) / totalPages), `Processing page ${pageNum}...`);
       }
 
