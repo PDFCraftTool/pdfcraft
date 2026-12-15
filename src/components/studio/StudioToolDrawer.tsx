@@ -569,12 +569,8 @@ export const StudioToolDrawer: React.FC<StudioToolDrawerProps> = ({
         break;
       case 'header-footer':
         options = {
-          headerLeft,
-          headerCenter,
-          headerRight,
-          footerLeft,
-          footerCenter,
-          footerRight,
+          header: { left: headerLeft, center: headerCenter, right: headerRight },
+          footer: { left: footerLeft, center: footerCenter, right: footerRight },
           fontSize: hfFontSize,
           skipFirstPage: hfSkipFirstPage,
         };
