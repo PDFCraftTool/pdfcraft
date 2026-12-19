@@ -56,6 +56,20 @@ describe('i18n Property Tests', () => {
     expect(getLocalizedPath('tools/merge-pdf', 'pl')).toBe('/pl/tools/merge-pdf');
   });
 
+  it('registers Swedish metadata and replaces locale prefixes safely', () => {
+    expect(localeConfig.sv).toEqual({
+      name: 'Swedish',
+      nativeName: 'Svenska',
+      direction: 'ltr',
+      dateFormat: 'YYYY-MM-DD',
+    });
+    expect(getLocalizedPath('/sv/tools/merge-pdf', 'en')).toBe('/en/tools/merge-pdf');
+    expect(getLocalizedPath('/zh-TW/tools/merge-pdf', 'sv')).toBe('/sv/tools/merge-pdf');
+    expect(getLocalizedPath('/sv', 'sv')).toBe('/sv/');
+    expect(getLocalizedPath('/svg-to-pdf', 'sv')).toBe('/sv/svg-to-pdf');
+    expect(getLocalizedPath('tools/merge-pdf', 'sv')).toBe('/sv/tools/merge-pdf');
+  });
+
   /**
    * Property: Default locale is always in supported locales
    */
