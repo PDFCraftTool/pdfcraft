@@ -504,7 +504,7 @@
       "bronzeWax": "برونزي قرمزي عتيق",
       "enableDoubleKey": "تمكين تشفير الشهادة بمفتاحين (قفل قوي 256 بت)",
       "decryptPasswordHelp": "تعيين كلمة مرور مفتاح فك تشفير PFX",
-      "passwordPlaceholder": "كلمة المرور الافتراضية: pdfcraft",
+      "passwordPlaceholder": "أدخل كلمة مرور التشفير",
       "sealCoordinates": "إحداثيات الختم: X: {x}px, Y: {y}px",
       "clickToReposition": "انقر في أي مكان لإعادة تحديد موضع ختم الشمع"
     },

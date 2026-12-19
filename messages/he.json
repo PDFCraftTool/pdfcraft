@@ -504,7 +504,7 @@
       "bronzeWax": "Antique Crimson Bronze",
       "enableDoubleKey": "Enable Certificate Double-Key Encryption (256-bit Strong Lock)",
       "decryptPasswordHelp": "Set PFX Decryption Key Password",
-      "passwordPlaceholder": "Default password: pdfcraft",
+      "passwordPlaceholder": "הזן סיסמת הצפנה",
       "sealCoordinates": "Seal Coordinates: X: {x}px, Y: {y}px",
       "clickToReposition": "Click anywhere to reposition the wax seal"
     },

@@ -504,7 +504,7 @@
       "bronzeWax": "Perunggu Merah Kuno",
       "enableDoubleKey": "Aktifkan Dekripsi Kunci Ganda Sertifikat (Kunci Kuat 256-bit)",
       "decryptPasswordHelp": "Atur Kata Sandi Kunci Dekripsi PFX",
-      "passwordPlaceholder": "Kata sandi bawaan: pdfcraft",
+      "passwordPlaceholder": "Masukkan kata sandi enkripsi",
       "sealCoordinates": "Koordinat Segel: X: {x}px, Y: {y}px",
       "clickToReposition": "Klik di mana saja untuk memindahkan posisi segel lilin"
     },

@@ -504,7 +504,7 @@
       "bronzeWax": "Đồng đỏ cổ xưa",
       "enableDoubleKey": "Bật mã hóa chứng thư hai khóa (Khóa bảo mật mạnh 256-bit)",
       "decryptPasswordHelp": "Thiết lập mật khẩu khóa giải mã PFX",
-      "passwordPlaceholder": "Mật khẩu mặc định: pdfcraft",
+      "passwordPlaceholder": "Nhập mật khẩu mã hóa",
       "sealCoordinates": "Tọa độ dấu: X: {x}px, Y: {y}px",
       "clickToReposition": "Nhấp vào bất kỳ đâu để đặt lại vị trí dấu sáp"
     },

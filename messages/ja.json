@@ -504,7 +504,7 @@
       "bronzeWax": "アンティーククリムゾンブロンズ",
       "enableDoubleKey": "証明書のダブルキー暗号化を有効化 (256ビット強力ロック)",
       "decryptPasswordHelp": "PFX復号キーのパスワードを設定",
-      "passwordPlaceholder": "デフォルトのパスワード: pdfcraft",
+      "passwordPlaceholder": "暗号化パスワードを入力",
       "sealCoordinates": "印影座標: X: {x}px, Y: {y}px",
       "clickToReposition": "任意の場所をクリックしてシーリングワックスを再配置します"
     },

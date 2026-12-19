@@ -504,7 +504,7 @@
       "bronzeWax": "Starožitný karmínový bronz",
       "enableDoubleKey": "Povolit šifrování certifikátem s dvojitým klíčem (silný 256bitový zámek)",
       "decryptPasswordHelp": "Nastavit heslo k dešifrovacímu klíči PFX",
-      "passwordPlaceholder": "Výchozí heslo: pdfcraft",
+      "passwordPlaceholder": "Zadejte šifrovací heslo",
       "sealCoordinates": "Souřadnice pečeti: X: {x} px, Y: {y} px",
       "clickToReposition": "Kliknutím kamkoli přemístíte voskovou pečeť"
     },
