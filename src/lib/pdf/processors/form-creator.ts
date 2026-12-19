@@ -3,10 +3,71 @@
  * Requirements: 5.1
  */
 
+import type { PDFDocument, PDFTextField } from 'pdf-lib';
 import type { ProcessInput, ProcessOutput, ProgressCallback } from '@/types/pdf';
 import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
 import { loadPdfLib } from '../loader';
+
+/**
+ * Date formats offered by the Form Creator UI, mapped to the Acrobat date
+ * format strings understood by AFDate_FormatEx().
+ */
+export const DATE_FIELD_FORMATS: Record<string, string> = {
+  'YYYY-MM-DD': 'yyyy-mm-dd',
+  'MM/DD/YYYY': 'mm/dd/yyyy',
+  'DD/MM/YYYY': 'dd/mm/yyyy',
+  'YYYY/MM/DD': 'yyyy/mm/dd',
+};
+
+export const DEFAULT_DATE_FIELD_FORMAT = 'YYYY-MM-DD';
+
+/**
+ * Re-format an ISO (YYYY-MM-DD) date value into the format chosen for the field.
+ * Values that are not ISO dates are returned unchanged.
+ */
+export function formatDateFieldValue(value: string, dateFormat?: string): string {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value.trim());
+  if (!match) return value;
+  const [, year, month, day] = match;
+  const twoDigitMonth = month.padStart(2, '0');
+  const twoDigitDay = day.padStart(2, '0');
+
+  switch (dateFormat) {
+    case 'MM/DD/YYYY':
+      return `${twoDigitMonth}/${twoDigitDay}/${year}`;
+    case 'DD/MM/YYYY':
+      return `${twoDigitDay}/${twoDigitMonth}/${year}`;
+    case 'YYYY/MM/DD':
+      return `${year}/${twoDigitMonth}/${twoDigitDay}`;
+    case 'YYYY-MM-DD':
+    default:
+      return `${year}-${twoDigitMonth}-${twoDigitDay}`;
+  }
+}
+
+/**
+ * Attach an Acrobat date format action to a text field, so viewers that run
+ * AcroJS (Acrobat, Reader) display and accept dates in the chosen format.
+ */
+function applyDateFieldFormat(
+  pdfDoc: PDFDocument,
+  textField: PDFTextField,
+  dateFormat: string | undefined,
+  pdfLib: typeof import('pdf-lib')
+): void {
+  const acrobatFormat = DATE_FIELD_FORMATS[dateFormat ?? DEFAULT_DATE_FIELD_FORMAT];
+  if (!acrobatFormat) return;
+
+  const { PDFDict, PDFName, PDFString } = pdfLib;
+  const formatAction = PDFDict.withContext(pdfDoc.context);
+  formatAction.set(PDFName.of('S'), PDFName.of('JavaScript'));
+  formatAction.set(PDFName.of('JS'), PDFString.of(`AFDate_FormatEx("${acrobatFormat}");`));
+
+  const additionalActions = PDFDict.withContext(pdfDoc.context);
+  additionalActions.set(PDFName.of('F'), formatAction);
+  textField.acroField.dict.set(PDFName.of('AA'), additionalActions);
+}
 
 export interface FormField {
   type: 'text' | 'checkbox' | 'dropdown' | 'radio' | 'button' | 'signature' | 'date' | 'listbox';
@@ -197,7 +258,7 @@ export class FormCreatorProcessor extends BasePDFProcessor {
               break;
             }
             case 'date': {
-              // Date field - use text field with date format hint
+              // Date field: a text field with the chosen Acrobat date format applied
               const dateField = form.createTextField(fieldName);
               dateField.addToPage(page, {
                 x: adjustedX,
@@ -205,8 +266,9 @@ export class FormCreatorProcessor extends BasePDFProcessor {
                 width: fieldDef.width,
                 height: fieldDef.height,
               });
+              applyDateFieldFormat(pdf, dateField, fieldDef.dateFormat, pdfLib);
               if (fieldDef.defaultValue) {
-                dateField.setText(String(fieldDef.defaultValue));
+                dateField.setText(formatDateFieldValue(String(fieldDef.defaultValue), fieldDef.dateFormat));
               }
               createdCount++;
               break;
