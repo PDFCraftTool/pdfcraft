@@ -8198,14 +8198,18 @@ function findStepScan(needle, dir) {
   const pages = Math.max(1, eng.pageCount);
   if (!state.find || state.find.key !== key)
     state.find = { key, page: eng.pageIndex, i: dir > 0 ? -1 : 0, total: 0 };
+  // The scan walks from this page; state.find.page is rewritten on every
+  // step, so anchoring on it would move the origin and skip pages.
+  const startPage = state.find.page;
+  const startIndex = state.find.i;
   for (let step = 0; step <= pages; step++) {
-    const idx = (((state.find.page + dir * step) % pages) + pages) % pages;
+    const idx = (((startPage + dir * step) % pages) + pages) % pages;
     if (idx !== eng.pageIndex) {
       eng.loadPage(idx);
       refreshModel();
     }
     const all = pageMatches(needle, opts);
-    const i = step === 0 ? state.find.i + dir : dir > 0 ? 0 : all.length - 1;
+    const i = step === 0 ? startIndex + dir : dir > 0 ? 0 : all.length - 1;
     if (all.length && i >= 0 && i < all.length) {
       const hit = all[i];
       const para = state.paragraphs.find((q) => q.id === hit.paraId);
