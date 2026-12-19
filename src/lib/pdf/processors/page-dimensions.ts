@@ -34,6 +34,10 @@ export interface PageDimension {
   widthMm: number;
   /** Height in millimeters */
   heightMm: number;
+  /** Width in centimeters */
+  widthCm: number;
+  /** Height in centimeters */
+  heightCm: number;
   /** Page orientation */
   orientation: 'portrait' | 'landscape' | 'square';
   /** Standard page size name if matches */
@@ -62,8 +66,8 @@ export interface PageDimensionsResult {
  * Page Dimensions options
  */
 export interface PageDimensionsOptions {
-  /** Unit for display (points, inches, mm) */
-  displayUnit: 'pt' | 'in' | 'mm';
+  /** Unit for display (points, inches, millimeters, centimeters) */
+  displayUnit: 'pt' | 'in' | 'mm' | 'cm';
 }
 
 /**
@@ -102,6 +106,11 @@ const POINTS_PER_INCH = 72;
  * Millimeters per inch
  */
 const MM_PER_INCH = 25.4;
+
+/**
+ * Millimeters per centimeter
+ */
+const MM_PER_CM = 10;
 
 /**
  * Page Dimensions Processor
@@ -202,6 +211,8 @@ export class PageDimensionsProcessor extends BasePDFProcessor {
         const heightIn = height / POINTS_PER_INCH;
         const widthMm = widthIn * MM_PER_INCH;
         const heightMm = heightIn * MM_PER_INCH;
+        const widthCm = widthMm / MM_PER_CM;
+        const heightCm = heightMm / MM_PER_CM;
 
         // Determine orientation
         let orientation: 'portrait' | 'landscape' | 'square';
@@ -224,6 +235,8 @@ export class PageDimensionsProcessor extends BasePDFProcessor {
           heightIn: Math.round(heightIn * 100) / 100,
           widthMm: Math.round(widthMm * 10) / 10,
           heightMm: Math.round(heightMm * 10) / 10,
+          widthCm: Math.round(widthCm * 100) / 100,
+          heightCm: Math.round(heightCm * 100) / 100,
           orientation,
           standardSize,
         };

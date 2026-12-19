@@ -2408,6 +2408,7 @@
       "unitPoints": "Points",
       "unitInches": "Inches",
       "unitMm": "Millimeters",
+      "unitCm": "Centimeters",
       "analyzeButton": "Analyze Dimensions",
       "summary": "Summary",
       "totalPages": "Total Pages",

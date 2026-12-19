@@ -15,7 +15,7 @@ export interface PageDimensionsToolProps {
   className?: string;
 }
 
-type DisplayUnit = 'pt' | 'in' | 'mm';
+type DisplayUnit = 'pt' | 'in' | 'mm' | 'cm';
 
 /**
  * PageDimensionsTool Component
@@ -156,6 +156,8 @@ export function PageDimensionsTool({ className = '' }: PageDimensionsToolProps) 
         return `${dimension === 'width' ? page.widthIn : page.heightIn} in`;
       case 'mm':
         return `${dimension === 'width' ? page.widthMm : page.heightMm} mm`;
+      case 'cm':
+        return `${dimension === 'width' ? page.widthCm : page.heightCm} cm`;
       default:
         return `${dimension === 'width' ? page.widthPt : page.heightPt} pt`;
     }
@@ -233,7 +235,7 @@ export function PageDimensionsTool({ className = '' }: PageDimensionsToolProps) 
               {tTools('pageDimensions.unitLabel') || 'Measurement Unit'}
             </label>
             <div className="flex gap-2">
-              {(['pt', 'in', 'mm'] as DisplayUnit[]).map((unit) => (
+              {(['pt', 'in', 'mm', 'cm'] as DisplayUnit[]).map((unit) => (
                 <button
                   key={unit}
                   type="button"
@@ -252,6 +254,7 @@ export function PageDimensionsTool({ className = '' }: PageDimensionsToolProps) 
                   {unit === 'pt' && (tTools('pageDimensions.unitPoints') || 'Points')}
                   {unit === 'in' && (tTools('pageDimensions.unitInches') || 'Inches')}
                   {unit === 'mm' && (tTools('pageDimensions.unitMm') || 'Millimeters')}
+                  {unit === 'cm' && (tTools('pageDimensions.unitCm') || 'Centimeters')}
                 </button>
               ))}
             </div>
