@@ -9,6 +9,7 @@ import { Download, X, CopyCheck, Printer, RefreshCw, CheckCircle2, AlertCircle, 
 import { saveBlobFile, isTauri, getSystemPrinters, printPdfFile, type SystemPrinter } from '@/lib/tauri-bridge';
 import { Modal } from '@/components/ui';
 import { withBasePath } from '@/lib/utils/path';
+import { onViewerSave, saveViewerEdits } from '@/lib/pdf/viewer-edits';
 
 export const SELECTED_PRINTER_STORAGE_KEY = 'pdfcraft-selected-printer';
 
@@ -78,6 +79,7 @@ export function PDFReaderTool({ className = '' }: PDFReaderToolProps) {
                 const win = iframe.contentWindow;
                 doc.addEventListener('mouseup', () => syncSelection(win));
                 doc.addEventListener('touchend', () => syncSelection(win));
+                onViewerSave(iframe, () => handleDownloadRef.current());
             }
         } catch {}
     }, [syncSelection]);
@@ -112,11 +114,19 @@ export function PDFReaderTool({ className = '' }: PDFReaderToolProps) {
         };
     }, [pdfUrl]);
 
-    const handleDownload = useCallback(() => {
-        if (file) {
-            saveBlobFile(file, file.name);
+    const handleDownload = useCallback(async () => {
+        if (!file) return;
+        try {
+            await saveBlobFile((await saveViewerEdits(iframeRef.current)) ?? file, file.name);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : String(err));
         }
     }, [file]);
+
+    const handleDownloadRef = useRef(handleDownload);
+    useEffect(() => {
+        handleDownloadRef.current = handleDownload;
+    }, [handleDownload]);
 
     const loadPrinters = useCallback(async () => {
         setIsLoadingPrinters(true);
@@ -214,7 +224,7 @@ export function PDFReaderTool({ className = '' }: PDFReaderToolProps) {
         setIsPrinting(true);
         setPrintStatus(null);
         try {
-            const res = await printPdfFile(file, selectedPrinter || undefined);
+            const res = await printPdfFile((await saveViewerEdits(iframeRef.current)) ?? file, selectedPrinter || undefined);
             if (res.success) {
                 setPrintStatus({
                     type: 'success',

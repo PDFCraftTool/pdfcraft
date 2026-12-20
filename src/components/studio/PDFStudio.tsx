@@ -41,6 +41,7 @@ import {
 } from './studio-processors';
 import { saveBlobFile, isTauri, getSystemPrinters, printPdfFile } from '@/lib/tauri-bridge';
 import { withBasePath } from '@/lib/utils/path';
+import { hasViewerEdits, isEditingInViewer, onViewerSave, saveViewerEdits } from '@/lib/pdf/viewer-edits';
 import { getToolContent, type Locale } from '@/config/tool-content';
 
 interface PDFStudioProps {
@@ -251,6 +252,57 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
     }, 3000);
   }, []);
 
+  // Content of the active document, with the edits made in the viewer
+  const readActiveBlob = useCallback(
+    async (blob: Blob) => (await saveViewerEdits(iframeRef.current)) ?? blob,
+    []
+  );
+
+  // Store the viewer's edits in the active document, then continue.
+  // On failure the viewer keeps showing them and nothing else happens.
+  const isKeepingEditsRef = useRef(false);
+  const keepViewerEdits = useCallback(
+    (next: () => void) => {
+      if (isKeepingEditsRef.current) return;
+      const doc =
+        documentsRef.current.find((d) => d.id === activeDocIdRef.current) || documentsRef.current[0];
+      if (!doc || !hasViewerEdits(iframeRef.current)) {
+        next();
+        return;
+      }
+      if (isApplyingRef.current) return;
+
+      isKeepingEditsRef.current = true;
+      setIsApplying(true);
+      const action = getToolContent(validLocale as Locale, 'edit-pdf')?.title || 'Edit PDF';
+      readActiveBlob(doc.currentBlob)
+        .then((blob) => {
+          // A copy has its own identity: going back to it reloads the viewer.
+          const previous = doc.currentBlob.slice(0, doc.currentBlob.size, 'application/pdf');
+          documentsRef.current = documentsRef.current.map((d) =>
+            d.id === doc.id
+              ? {
+                  ...d,
+                  currentBlob: blob,
+                  historyStack: [...d.historyStack, { blob: previous, name: d.name, action }],
+                  redoStack: [],
+                }
+              : d
+          );
+          setDocuments(documentsRef.current);
+          next();
+        })
+        .catch((err: any) => {
+          notify('error', err?.message || (isZh ? '保存导出失败' : 'Failed to save and export document'));
+        })
+        .finally(() => {
+          isKeepingEditsRef.current = false;
+          setIsApplying(false);
+        });
+    },
+    [readActiveBlob, notify, isZh, validLocale]
+  );
+
   // Handle loading multiple files (or single file)
   const handleAddFiles = useCallback(
     (incomingFiles: FileList | File[]) => {
@@ -272,19 +324,21 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
         redoStack: [],
       }));
 
-      documentsRef.current = [...documentsRef.current, ...newDocs];
-      activeDocIdRef.current = newDocs[0].id;
-      setDocuments((prev) => [...prev, ...newDocs]);
-      setActiveDocId(newDocs[0].id);
-      setActiveToolId(null);
-      notify(
-        'success',
-        isZh
-          ? `已成功载入 ${newDocs.length} 个 PDF 文档`
-          : `Successfully loaded ${newDocs.length} PDF document(s)`
-      );
+      keepViewerEdits(() => {
+        documentsRef.current = [...documentsRef.current, ...newDocs];
+        activeDocIdRef.current = newDocs[0].id;
+        setDocuments((prev) => [...prev, ...newDocs]);
+        setActiveDocId(newDocs[0].id);
+        setActiveToolId(null);
+        notify(
+          'success',
+          isZh
+            ? `已成功载入 ${newDocs.length} 个 PDF 文档`
+            : `Successfully loaded ${newDocs.length} PDF document(s)`
+        );
+      });
     },
-    [notify, isZh]
+    [notify, isZh, keepViewerEdits]
   );
 
   const handleLoadFile = useCallback(
@@ -295,10 +349,16 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
   );
 
   const handleSelectDocument = useCallback((docId: string) => {
-    activeDocIdRef.current = docId;
-    setActiveDocId(docId);
-    setActiveToolId(null);
-  }, []);
+    if (docId === activeDocIdRef.current) {
+      setActiveToolId(null);
+      return;
+    }
+    keepViewerEdits(() => {
+      activeDocIdRef.current = docId;
+      setActiveDocId(docId);
+      setActiveToolId(null);
+    });
+  }, [keepViewerEdits]);
 
   // Sequentially cycle through open document tabs (wraps circularly, dismisses tool drawer)
   const cycleDocumentTab = useCallback(
@@ -318,7 +378,6 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
 
       const nextDoc = docs[nextIndex];
       if (nextDoc) {
-        activeDocIdRef.current = nextDoc.id;
         handleSelectDocument(nextDoc.id);
       }
     },
@@ -334,7 +393,8 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
       const targetDoc = currentDocs.find((d) => d.id === docId);
       if (!targetDoc) return;
 
-      if (targetDoc.historyStack.length > 0) {
+      const isShown = targetDoc.id === (activeDocIdRef.current ?? currentDocs[0].id);
+      if (targetDoc.historyStack.length > 0 || (isShown && hasViewerEdits(iframeRef.current))) {
         if (
           !window.confirm(
             isZh
@@ -391,12 +451,15 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
 
   const selectTool = useCallback((toolId: StudioToolId | null) => {
     if (toolId === 'edit-pdf' && activeDoc) {
-      setActiveToolId(null);
-      setEditSession({ id: activeDoc.id, name: activeDoc.name, blob: activeDoc.currentBlob });
+      keepViewerEdits(() => {
+        const doc = documentsRef.current.find((d) => d.id === activeDoc.id) || activeDoc;
+        setActiveToolId(null);
+        setEditSession({ id: doc.id, name: doc.name, blob: doc.currentBlob });
+      });
     } else {
       setActiveToolId(toolId);
     }
-  }, [activeDoc]);
+  }, [activeDoc, keepViewerEdits]);
 
   const closeDirectEditor = useCallback(() => setEditSession(null), []);
   const saveDirectEditor = useCallback((blob: Blob | null) => {
@@ -420,7 +483,8 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
 
       setIsApplying(true);
       try {
-        const tempFile = new File([currentBlob], file.name, { type: 'application/pdf' });
+        const source = await readActiveBlob(currentBlob);
+        const tempFile = new File([source], file.name, { type: 'application/pdf' });
         const newBlob = await executeStudioOperation(tempFile, toolId, options);
 
         const toolConfig = findStudioToolConfig(toolId);
@@ -436,7 +500,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
                 currentBlob: newBlob,
                 historyStack: [
                   ...doc.historyStack,
-                  { blob: doc.currentBlob, name: doc.name, action: toolName },
+                  { blob: source, name: doc.name, action: toolName },
                 ],
                 redoStack: [],
               };
@@ -462,7 +526,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
         setIsApplying(false);
       }
     },
-    [currentBlob, file, activeDoc, notify, validLocale, isZh]
+    [currentBlob, file, activeDoc, notify, validLocale, isZh, readActiveBlob]
   );
 
   // Handle export/convert operation without altering central PDF viewer
@@ -472,7 +536,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
 
       setIsApplying(true);
       try {
-        const tempFile = new File([currentBlob], file.name, { type: 'application/pdf' });
+        const tempFile = new File([await readActiveBlob(currentBlob)], file.name, { type: 'application/pdf' });
         const { blob, filename } = await executeStudioExport(tempFile, toolId, options);
 
         await saveBlobFile(blob, filename);
@@ -490,60 +554,41 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
         setIsApplying(false);
       }
     },
-    [currentBlob, file, notify, isZh]
+    [currentBlob, file, notify, isZh, readActiveBlob]
   );
 
-  // Undo last operation on active document
-  const handleUndo = useCallback(() => {
-    if (!activeDoc || activeDoc.historyStack.length === 0) return;
+  // Move the active document one step along its history
+  const stepHistory = useCallback((from: 'historyStack' | 'redoStack', to: 'historyStack' | 'redoStack') => {
+    if (!activeDoc || activeDoc[from].length === 0) return;
 
-    const previousItem = activeDoc.historyStack[activeDoc.historyStack.length - 1];
-    const newHistory = activeDoc.historyStack.slice(0, -1);
+    keepViewerEdits(() => {
+      const doc = documentsRef.current.find((d) => d.id === activeDoc.id);
+      const item = doc?.[from][doc[from].length - 1];
+      if (!doc || !item) return;
 
-    setDocuments((prev) =>
-      prev.map((doc) => {
-        if (doc.id === activeDoc.id) {
-          return {
-            ...doc,
-            currentBlob: previousItem.blob,
-            historyStack: newHistory,
-            redoStack: [
-              ...doc.redoStack,
-              { blob: doc.currentBlob, name: doc.name, action: previousItem.action },
-            ],
-          };
-        }
-        return doc;
-      })
-    );
-    notify('success', isZh ? `已撤销「${previousItem.action}」` : `Undone "${previousItem.action}"`);
-  }, [activeDoc, notify, isZh]);
+      documentsRef.current = documentsRef.current.map((d) =>
+        d.id === doc.id
+          ? {
+              ...d,
+              currentBlob: item.blob,
+              [from]: d[from].slice(0, -1),
+              [to]: [...d[to], { blob: d.currentBlob, name: d.name, action: item.action }],
+            }
+          : d
+      );
+      setDocuments(documentsRef.current);
+      const isUndo = from === 'historyStack';
+      notify(
+        'success',
+        isZh
+          ? `${isUndo ? '已撤销' : '已重做'}「${item.action}」`
+          : `${isUndo ? 'Undone' : 'Redone'} "${item.action}"`
+      );
+    });
+  }, [activeDoc, notify, isZh, keepViewerEdits]);
 
-  // Redo operation on active document
-  const handleRedo = useCallback(() => {
-    if (!activeDoc || activeDoc.redoStack.length === 0) return;
-
-    const nextItem = activeDoc.redoStack[activeDoc.redoStack.length - 1];
-    const newRedo = activeDoc.redoStack.slice(0, -1);
-
-    setDocuments((prev) =>
-      prev.map((doc) => {
-        if (doc.id === activeDoc.id) {
-          return {
-            ...doc,
-            currentBlob: nextItem.blob,
-            historyStack: [
-              ...doc.historyStack,
-              { blob: doc.currentBlob, name: doc.name, action: nextItem.action },
-            ],
-            redoStack: newRedo,
-          };
-        }
-        return doc;
-      })
-    );
-    notify('success', isZh ? `已重做「${nextItem.action}」` : `Redone "${nextItem.action}"`);
-  }, [activeDoc, notify, isZh]);
+  const handleUndo = useCallback(() => stepHistory('historyStack', 'redoStack'), [stepHistory]);
+  const handleRedo = useCallback(() => stepHistory('redoStack', 'historyStack'), [stepHistory]);
 
   // Revert all changes on active document back to initial version
   const handleRevert = useCallback(() => {
@@ -587,7 +632,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
         const doc = documents[i];
         const cleanName = doc.name.replace(/\.pdf$/i, '');
         const filename = `${cleanName}_crafted.pdf`;
-        zip.file(filename, doc.currentBlob);
+        zip.file(filename, doc.id === activeDoc?.id ? await readActiveBlob(doc.currentBlob) : doc.currentBlob);
       }
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       const zipName = `pdfcraft_studio_batch_${Date.now()}.zip`;
@@ -604,7 +649,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
       setIsApplying(false);
       setIsExportMenuOpen(false);
     }
-  }, [documents, notify, isZh]);
+  }, [documents, activeDoc, notify, isZh, readActiveBlob]);
 
   // Export / Save final document
   const handleExport = useCallback(async () => {
@@ -612,7 +657,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
 
     try {
       const fileName = file.name.replace(/\.pdf$/i, '_crafted.pdf');
-      const isDownloaded = await saveBlobFile(currentBlob, fileName);
+      const isDownloaded = await saveBlobFile(await readActiveBlob(currentBlob), fileName);
       if (isDownloaded) {
         notify(
           'success',
@@ -622,7 +667,13 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
     } catch (err: any) {
       notify('error', err?.message || (isZh ? '保存导出失败' : 'Failed to save and export document'));
     }
-  }, [currentBlob, file, notify, isZh]);
+  }, [currentBlob, file, notify, isZh, readActiveBlob]);
+
+  // Route the viewer's save button through the Studio export
+  const handleExportRef = useRef(handleExport);
+  useLayoutEffect(() => {
+    handleExportRef.current = handleExport;
+  }, [handleExport]);
 
   // Print current in-memory document
   const handlePrint = useCallback(async () => {
@@ -632,7 +683,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
       if (isTauri()) {
         const printers = await getSystemPrinters();
         if (printers.length > 0) {
-          await printPdfFile(currentBlob, printers[0].name);
+          await printPdfFile(await readActiveBlob(currentBlob), printers[0].name);
           notify('success', isZh ? '已发送打印任务' : 'Print job sent');
           return;
         }
@@ -647,7 +698,7 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
     } catch (err: any) {
       notify('error', err?.message || (isZh ? '打印触发失败' : 'Failed to trigger print'));
     }
-  }, [currentBlob, notify, isZh]);
+  }, [currentBlob, notify, isZh, readActiveBlob]);
 
   // Keyboard shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+P, Escape, /, and tab cycling shortcuts)
   useEffect(() => {
@@ -771,7 +822,12 @@ export const PDFStudio: React.FC<PDFStudioProps> = ({
     const iframeWin = iframeRef.current?.contentWindow;
     if (!iframeWin) return;
 
+    onViewerSave(iframeRef.current, () => handleExportRef.current());
+
     const handleIframeKeyDown = (e: KeyboardEvent) => {
+      // The viewer undoes and redoes its own edits.
+      const isHistoryKey = (e.ctrlKey || e.metaKey) && ['z', 'y'].includes(e.key.toLowerCase());
+      if (isHistoryKey && isEditingInViewer(iframeRef.current, e.target)) return;
       handleKeyDownRef.current?.(e);
     };
 

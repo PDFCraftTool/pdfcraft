@@ -52404,6 +52404,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
     freetext.set(oldAnnotation ? "M" : "CreationDate", `D:${getModificationDate(date)}`);
     if (oldAnnotation) {
       freetext.delete("RC");
+      freetext.delete("AP");
     }
     freetext.setIfArray("Rect", rect);
     const da = `/Helv ${fontSize} Tf ${getPdfColor(color, true)}`;
