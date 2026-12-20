@@ -167,6 +167,11 @@ function positionWrap(el, para) {
     ? `rotate(${pl.deg}deg) translate(${-EDITOR_PAD}px, ${-EDITOR_PAD}px)`
     : `translate(${-EDITOR_PAD}px, ${-EDITOR_PAD}px)`;
 }
+// Page box of the open editor, for existing and new text alike.
+const editingBox = ({ para, newGeom: g, el }) =>
+  para
+    ? { ...para.box }
+    : { x: g.x, top: g.yTop, w: g.width, h: el.offsetHeight / state.zoom };
 const objRectView = (b) => ({
   x: b.x * state.zoom,
   y: (P().pageHeight - (b.y + b.h)) * state.zoom,
@@ -3196,7 +3201,7 @@ function drawOverlay() {
           : ''
         : wrap.style.transform;
       chrome.style.transformOrigin = '0 0';
-      const S = 7;
+      const S = 12;
       for (const [edge, sx, sy, sw, sh] of [
         ['n', -S, -S, w + 2 * S, S],
         ['s', -S, h, w + 2 * S, S],
@@ -3819,11 +3824,8 @@ function openEditor(spec, caret) {
     }
   } else {
     const g = spec.newGeom;
-    const vx = g.x * state.zoom,
-      vy = (P().pageHeight - g.yTop) * state.zoom;
+    positionWrap(wrap, { box: { x: g.x, top: g.yTop } });
     Object.assign(wrap.style, {
-      left: vx - pad + 'px',
-      top: vy - pad + 'px',
       width: g.width * state.zoom + 'px',
       minHeight: g.size * 1.4 * state.zoom + 'px',
       padding: pad + 'px',
@@ -7223,6 +7225,7 @@ function stagePointHandlers() {
     const rotH = e.target.closest?.('.rot-handle');
     const mbox = e.target.closest?.('.multi-box');
     const { px, py } = toPage(e);
+    if (state.editing && e.target.closest?.('.edit-chrome')) e.preventDefault();
     if (rotH && state.editing?.para) {
       e.stopPropagation();
       e.preventDefault();
@@ -7295,13 +7298,13 @@ function stagePointHandlers() {
       };
       return;
     }
-    if (mvH && state.editing?.para) {
+    if (mvH && state.editing) {
       e.stopPropagation();
       e.preventDefault();
       drag = {
         mode: 'emove',
-        b0: { ...state.editing.para.box },
-        blockId: state.editing.para.blockId || 0,
+        b0: editingBox(state.editing),
+        blockId: state.editing.para?.blockId || 0,
         startPx: px,
         startPy: py,
         moved: false,
@@ -7606,14 +7609,14 @@ function stagePointHandlers() {
       drag.lastDy = py - drag.startPy;
       {
         const para = state.editing?.para;
-        if (para && !para.rotation) {
+        if (!para?.rotation) {
           drag.smartT ||= collectSmartTargets({
             skipPara: new Set(
               drag.blockId
                 ? state.paragraphs
                     .filter((q) => q.blockId === drag.blockId)
                     .map((q) => q.id)
-                : [para.id]
+                : [para?.id]
             ),
           });
           const b = drag.b0;
@@ -7987,6 +7990,11 @@ function stagePointHandlers() {
         positionWrap(es.el, es.para);
         renderPage();
         updateChrome();
+      } else if (drag.mode === 'emove' && state.editing?.newGeom) {
+        const g = state.editing.newGeom;
+        g.x = drag.b0.x + drag.lastDx;
+        g.yTop = drag.b0.top + drag.lastDy;
+        drawOverlay();
       }
     } else if (
       drag &&
