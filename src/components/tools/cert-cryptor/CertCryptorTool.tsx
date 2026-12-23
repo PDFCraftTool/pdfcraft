@@ -60,6 +60,15 @@ export function CertCryptorTool() {
   const handleProcess = async () => {
     if (!file) return;
 
+    if (encryptWithCert && !pfxPassword.trim()) {
+      setError('Please enter a non-empty password to enable certificate encryption.');
+      setStatus('idle');
+      setStampState('idle');
+      return;
+    }
+
+    setError(null);
+
     // Start 3D stamp descent ceremony
     setStampState('descending');
     setStatus('processing');
@@ -84,7 +93,7 @@ export function CertCryptorTool() {
               sealPage: 0,
               sealX: pdfX,
               sealY: pdfY,
-              pfxPassword: pfxPassword || 'pdfcraft',
+              pfxPassword,
               encryptWithCert,
             },
             (p) => setProgress(Math.max(50, p))
@@ -209,7 +218,7 @@ export function CertCryptorTool() {
                       type="password"
                       placeholder={t('certCryptor.passwordPlaceholder')}
                       value={pfxPassword}
-                      onChange={(e) => setPfxPassword(e.target.value)}
+                      onChange={(e) => { setPfxPassword(e.target.value); setError(null); }}
                       className="w-full bg-neutral-950 border border-neutral-850 rounded p-2 text-xs text-white focus:outline-none focus:border-yellow-500"
                     />
                   </div>
@@ -244,7 +253,7 @@ export function CertCryptorTool() {
                 </div>
               )}
 
-              {status === 'error' && error && (
+              {error && (
                 <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
                   {error}
                 </div>

@@ -50,6 +50,15 @@ export class CertCryptorProcessor extends BasePDFProcessor {
 
     const pdfFile = files[0];
     const certFile = files.length > 1 ? files[1] : null;
+    const willEncrypt = !!(certFile || cryptorOptions.encryptWithCert);
+
+    // Never fall back to a hard-coded password: require an explicit non-empty one.
+    if (willEncrypt && !cryptorOptions.pfxPassword?.trim()) {
+      return this.createErrorOutput(
+        PDFErrorCode.INVALID_OPTIONS,
+        'A non-empty password is required when encryption is enabled.'
+      );
+    }
 
     try {
       this.updateProgress(10, 'Loading cryptographic & PDF engines...');
@@ -243,11 +252,11 @@ export class CertCryptorProcessor extends BasePDFProcessor {
       this.updateProgress(80, 'Applying encryption locks to document...');
 
       // Apply standard 256-bit AES encryption if requested
-      if (certFile || cryptorOptions.encryptWithCert) {
+      if (willEncrypt) {
         // Enforce user password to simulate certificate lockdown
         // This provides standard enterprise encryption
         const ownerPassword = Math.random().toString(36).substring(2, 12);
-        const userPassword = cryptorOptions.pfxPassword || 'pdfcraft';
+        const userPassword = cryptorOptions.pfxPassword ?? '';
         
         (pdfDoc as any).encrypt({
           userPassword,

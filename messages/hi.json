@@ -534,7 +534,7 @@
       "bronzeWax": "प्राचीन क्रिमसन ब्रॉन्ज़",
       "enableDoubleKey": "सर्टिफिकेट डबल-की एन्क्रिप्शन सक्षम करें (256-बिट मजबूत लॉक)",
       "decryptPasswordHelp": "PFX डिक्रिप्शन की पासवर्ड सेट करें",
-      "passwordPlaceholder": "डिफ़ॉल्ट पासवर्ड: pdfcraft",
+      "passwordPlaceholder": "एन्क्रिप्शन पासवर्ड दर्ज करें",
       "sealCoordinates": "सील निर्देशांक: X: {x}px, Y: {y}px",
       "clickToReposition": "मोम की मुहर का स्थान बदलने के लिए कहीं भी क्लिक करें"
     },

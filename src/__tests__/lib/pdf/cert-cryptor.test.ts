@@ -6,6 +6,8 @@ import {
 } from '@/lib/pdf/processors/cert-cryptor';
 import { PDFErrorCode } from '@/types/pdf';
 
+const mockEncrypt = vi.hoisted(() => vi.fn());
+
 // Mock loader
 vi.mock('@/lib/pdf/loader', () => {
   const mockPdfName = {
@@ -46,7 +48,7 @@ vi.mock('@/lib/pdf/loader', () => {
             obj: (props: any) => props,
             register: (obj: any) => obj,
           },
-          encrypt: vi.fn(),
+          encrypt: mockEncrypt,
           save: vi.fn().mockResolvedValue(new Uint8Array([4, 4, 4])),
         };
       }),
@@ -62,6 +64,7 @@ describe('CertCryptorProcessor', () => {
   let mockFile: File;
 
   beforeEach(() => {
+    mockEncrypt.mockClear();
     mockFile = {
       name: 'diploma.pdf',
       size: 300,
@@ -93,5 +96,45 @@ describe('CertCryptorProcessor', () => {
     expect(result.filename).toBe('diploma_signed.pdf');
     expect(result.metadata?.certified).toBe(true);
     expect(result.metadata?.encrypted).toBe(true);
+    expect(mockEncrypt).toHaveBeenCalledTimes(1);
+    expect(mockEncrypt).toHaveBeenCalledWith(
+      expect.objectContaining({ userPassword: 'secretpassword' })
+    );
+  });
+
+  it.each([undefined, '', '   '])(
+    'should reject encryption when password is empty (%j)',
+    async (pfxPassword) => {
+      const result = await encryptAndSignCert(mockFile, {
+        waxColor: 'gold',
+        encryptWithCert: true,
+        pfxPassword,
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.code).toBe(PDFErrorCode.INVALID_OPTIONS);
+      expect(mockEncrypt).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should reject encryption without a password when a certificate file is provided', async () => {
+    const certFile = new File(['cert'], 'cert.pfx', { type: 'application/x-pkcs12' });
+    const processor = createCertCryptorProcessor();
+    const result = await processor.process({ files: [mockFile, certFile], options: {} });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.code).toBe(PDFErrorCode.INVALID_OPTIONS);
+    expect(mockEncrypt).not.toHaveBeenCalled();
+  });
+
+  it('should still sign without encryption when no password is provided', async () => {
+    const result = await encryptAndSignCert(mockFile, {
+      waxColor: 'gold',
+      encryptWithCert: false,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.metadata?.encrypted).toBe(false);
+    expect(mockEncrypt).not.toHaveBeenCalled();
   });
 });
