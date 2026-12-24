@@ -48,6 +48,7 @@ import { OptimizeRepairToolOptions } from './tool-options/OptimizeRepairToolOpti
 import { ExportToolOptions } from './tool-options/ExportToolOptions';
 import { getDefaultOcrLanguages, parseOcrPageRange, type OCRLanguage } from '@/lib/pdf/processors/ocr';
 import { ImportAppendToolOptions } from './tool-options/ImportAppendToolOptions';
+import { FirstNumberedPageField } from './FirstNumberedPageField';
 
 /** Legacy single-script values in the Studio selector were labelled "+ English". */
 const STUDIO_OCR_LEGACY_WITH_ENGLISH = new Set(['chi_sim', 'chi_tra', 'jpn', 'kor']);
@@ -288,7 +289,7 @@ export const StudioToolDrawer: React.FC<StudioToolDrawerProps> = ({
   const [pageNumberStart, setPageNumberStart] = useState<number>(1);
   const [pageNumberFontSize, setPageNumberFontSize] = useState<number>(11);
   const [pageNumberColor, setPageNumberColor] = useState<string>('#4b5563');
-  const [pageNumberSkipFirst, setPageNumberSkipFirst] = useState<boolean>(false);
+  const [pageNumberFirstPage, setPageNumberFirstPage] = useState<number>(1);
   const [pageNumberOddEvenDifferent, setPageNumberOddEvenDifferent] = useState<boolean>(false);
 
   // 5. Delete Pages (Full options: Page string input + quick buttons)
@@ -491,18 +492,20 @@ export const StudioToolDrawer: React.FC<StudioToolDrawerProps> = ({
         };
         break;
       case 'page-numbers': {
-        let fmt = '{n}';
-        if (pageNumberFormat === 'page-of-total') fmt = '{n} / {total}';
-        else if (pageNumberFormat === 'roman') fmt = '{roman}';
-        else if (pageNumberFormat === 'custom') fmt = pageNumberCustomFormat;
+        const formatOptions = {
+          number: { format: 'number' },
+          'page-of-total': { format: 'custom', customFormat: '{page} / {total}' },
+          roman: { format: 'roman' },
+          custom: { format: 'custom', customFormat: pageNumberCustomFormat },
+        }[pageNumberFormat];
 
         options = {
           position: pageNumberPos,
-          format: fmt,
+          ...formatOptions,
           startNumber: pageNumberStart,
           fontSize: pageNumberFontSize,
           fontColor: pageNumberColor,
-          skipFirstPage: pageNumberSkipFirst,
+          firstNumberedPage: pageNumberFirstPage,
           oddEvenDifferent: pageNumberOddEvenDifferent,
           oddPosition: 'bottom-right',
           evenPosition: 'bottom-left',
@@ -566,12 +569,8 @@ export const StudioToolDrawer: React.FC<StudioToolDrawerProps> = ({
         break;
       case 'header-footer':
         options = {
-          headerLeft,
-          headerCenter,
-          headerRight,
-          footerLeft,
-          footerCenter,
-          footerRight,
+          header: { left: headerLeft, center: headerCenter, right: headerRight },
+          footer: { left: footerLeft, center: footerCenter, right: footerRight },
           fontSize: hfFontSize,
           skipFirstPage: hfSkipFirstPage,
         };
@@ -1200,7 +1199,7 @@ export const StudioToolDrawer: React.FC<StudioToolDrawerProps> = ({
                   {[
                     { key: 'number', label: '1, 2, 3...' },
                     { key: 'page-of-total', label: '1 / 10' },
-                    { key: 'roman', label: 'i, ii, iii...' },
+                    { key: 'roman', label: 'I, II, III...' },
                   ].map((fmt) => (
                     <button
                       key={fmt.key}
@@ -1247,15 +1246,7 @@ export const StudioToolDrawer: React.FC<StudioToolDrawerProps> = ({
               </div>
 
               <div className="space-y-2 pt-1 border-t border-[hsl(var(--color-border))]">
-                <label className="flex items-center gap-2 text-xs text-[hsl(var(--color-foreground))] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={pageNumberSkipFirst}
-                    onChange={(e) => setPageNumberSkipFirst(e.target.checked)}
-                    className="rounded text-[hsl(var(--color-primary))] accent-[hsl(var(--color-primary))]"
-                  />
-                  <span>{isZh ? '跳过首页（封面不显示页码）' : 'Skip first page (Cover page)'}</span>
-                </label>
+                <FirstNumberedPageField value={pageNumberFirstPage} onChange={setPageNumberFirstPage} />
               </div>
             </div>
           )}

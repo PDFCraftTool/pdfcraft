@@ -7,7 +7,7 @@ import { ProcessingProgress, ProcessingStatus } from '../ProcessingProgress';
 import { DownloadButton } from '../DownloadButton';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { addPageNumbers, PageNumberOptions } from '@/lib/pdf/processors/page-numbers';
+import { addPageNumbers, getPageNumbering, PageNumberOptions } from '@/lib/pdf/processors/page-numbers';
 import type { ProcessOutput } from '@/types/pdf';
 
 // Store pdfjs module reference
@@ -39,7 +39,7 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
   const [fontSize, setFontSize] = useState(12);
   const [fontColor, setFontColor] = useState('#000000');
   const [margin, setMargin] = useState(30);
-  const [skipFirstPage, setSkipFirstPage] = useState(false);
+  const [firstNumberedPage, setFirstNumberedPage] = useState(1);
   const [prefix, setPrefix] = useState('');
   const [suffix, setSuffix] = useState('');
   // Odd/Even page settings
@@ -121,7 +121,7 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
       const isOddPage = pageNum % 2 === 1;
       let shouldDraw = true;
 
-      if (skipFirstPage && pageNum === 1) shouldDraw = false;
+      if (pageNum < firstNumberedPage) shouldDraw = false;
       else if (pageMode === 'odd-only' && !isOddPage) shouldDraw = false;
       else if (pageMode === 'even-only' && isOddPage) shouldDraw = false;
 
@@ -140,8 +140,9 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
 
   // Format page number based on options
   const formatPageNumber = (page: number, total: number): string => {
-    const adjustedPage = page - 1 + startNumber - (skipFirstPage ? 1 : 0);
-    const adjustedTotal = total - 1 + startNumber - (skipFirstPage ? 1 : 0);
+    const numbering = getPageNumbering(total, { startNumber, firstNumberedPage });
+    const adjustedPage = page + numbering.offset;
+    const adjustedTotal = numbering.total;
     let text = '';
 
     switch (format) {
@@ -270,7 +271,7 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
       };
       loadAndRender();
     }
-  }, [file, position, format, customFormat, startNumber, fontSize, fontColor, margin, skipFirstPage, prefix, suffix, currentPreviewPage, totalPages, pageMode, oddPosition, evenPosition]);
+  }, [file, position, format, customFormat, startNumber, fontSize, fontColor, margin, firstNumberedPage, prefix, suffix, currentPreviewPage, totalPages, pageMode, oddPosition, evenPosition]);
 
   const handleFilesSelected = useCallback((files: File[]) => {
     if (files.length > 0) {
@@ -307,7 +308,7 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
         fontSize,
         fontColor,
         margin,
-        skipFirstPage,
+        firstNumberedPage,
         prefix,
         suffix,
         customFormat: format === 'custom' ? customFormat : undefined,
@@ -334,7 +335,7 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
       setStatus('error');
     }
-  }, [file, position, format, customFormat, startNumber, fontSize, fontColor, margin, skipFirstPage, prefix, suffix, pageMode, oddPosition, evenPosition]);
+  }, [file, position, format, customFormat, startNumber, fontSize, fontColor, margin, firstNumberedPage, prefix, suffix, pageMode, oddPosition, evenPosition]);
 
   const formatSize = (bytes: number): string => {
     if (bytes < 1024) return `${bytes} B`;
@@ -548,16 +549,22 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2">
+              <div>
+                <label htmlFor="first-numbered-page" className="block text-sm font-medium mb-1">
+                  {tTools('pageNumbers.firstNumberedPage')}
+                </label>
                 <input
-                  type="checkbox"
-                  checked={skipFirstPage}
-                  onChange={(e) => setSkipFirstPage(e.target.checked)}
-                  className="w-3.5 h-3.5"
+                  id="first-numbered-page"
+                  type="number"
+                  value={firstNumberedPage}
+                  onChange={(e) => setFirstNumberedPage(Math.max(1, parseInt(e.target.value) || 1))}
+                  min={1}
+                  max={totalPages || undefined}
+                  className="w-full px-2 py-1.5 text-sm border rounded-md"
                   disabled={isProcessing}
                 />
-                <span className="text-sm">{tTools('pageNumbers.skipFirstPage')}</span>
-              </label>
+                <p className="text-xs text-gray-500 mt-1">{tTools('pageNumbers.firstNumberedPageHint')}</p>
+              </div>
 
               {/* Odd/Even Page Mode */}
               <div className="mt-3 pt-3 border-t border-gray-200">
@@ -715,8 +722,8 @@ export function PageNumbersTool({ className = '' }: PageNumbersToolProps) {
               </div>
 
               <p className="text-sm text-center text-gray-500 dark:text-gray-400 mt-4">
-                {skipFirstPage && currentPreviewPage === 1
-                  ? tTools('pageNumbers.firstPageSkipped')
+                {currentPreviewPage < firstNumberedPage
+                  ? tTools('pageNumbers.pageNotNumbered')
                   : tTools('pageNumbers.previewText', { text: formatPageNumber(currentPreviewPage, totalPages) })
                 }
               </p>
