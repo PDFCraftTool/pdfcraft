@@ -57,7 +57,8 @@ export function SplitPDFTool({ className = '' }: SplitPDFToolProps) {
   // Split options
   const [splitMode, setSplitMode] = useState<SplitMode>('ranges');
   const [rangeInput, setRangeInput] = useState('');
-  const [splitCount, setSplitCount] = useState(2); // For n-times mode
+  const [splitCountInput, setSplitCountInput] = useState('2'); // For n-times mode, as typed
+  const splitCount = Math.max(2, Math.min(totalPages, parseInt(splitCountInput) || 2));
   const [evenOddMode, setEvenOddMode] = useState<'odd' | 'even' | 'both'>('both'); // For even-odd mode
 
   // Page previews
@@ -889,8 +890,9 @@ export function SplitPDFTool({ className = '' }: SplitPDFToolProps) {
                   type="number"
                   min={2}
                   max={totalPages}
-                  value={splitCount}
-                  onChange={(e) => setSplitCount(Math.max(2, Math.min(totalPages, parseInt(e.target.value) || 2)))}
+                  value={splitCountInput}
+                  onChange={(e) => setSplitCountInput(e.target.value)}
+                  onBlur={() => setSplitCountInput(String(splitCount))}
                   disabled={isProcessing}
                   className="w-24 px-3 py-2 rounded-[var(--radius-md)] border border-[hsl(var(--color-border))] bg-[hsl(var(--color-background))] text-[hsl(var(--color-foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--color-primary))]"
                 />
