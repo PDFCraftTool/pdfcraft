@@ -274,6 +274,7 @@ export function getOpenGraphLocale(locale: Locale): string {
     cs: 'cs_CZ',
     hi: 'hi_IN',
     sv: 'sv_SE',
+    bn: 'bn_BD',
   };
   return ogLocaleMap[locale] || 'en_US';
 }

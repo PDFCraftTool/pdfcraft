@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getAllTools } from '@/config/tools';
-import { getToolContent, toolContentEn, toolContentPl, toolContentCs, toolContentHi, toolContentSv } from '@/config/tool-content';
+import { getToolContent, toolContentEn, toolContentPl, toolContentCs, toolContentHi, toolContentSv, toolContentBn } from '@/config/tool-content';
 
 describe('tool content integrity', () => {
   it('provides fallback content for every configured tool to avoid 404 pages', () => {
@@ -81,6 +81,42 @@ describe('tool content integrity', () => {
     expect(getToolContent('sv', 'merge-pdf')?.title).toBe('Slå ihop PDF');
     expect(getToolContent('sv', 'split-pdf')?.title).toBe('Dela PDF');
     expect(getToolContent('sv', 'compress-pdf')?.title).toBe('Komprimera PDF');
+  });
+
+  it('provides a Bengali title and meta description for every tool', () => {
+    // PDF N-up keeps its English name because the term has no common Bangla equivalent.
+    const untranslated = Object.keys(toolContentEn).filter(
+      (toolId) => toolContentBn[toolId]?.title === toolContentEn[toolId].title
+    );
+
+    expect(Object.keys(toolContentBn).sort()).toEqual(Object.keys(toolContentEn).sort());
+    expect(untranslated).toEqual(['n-up-pdf']);
+    for (const toolId of Object.keys(toolContentEn)) {
+      expect(toolContentBn[toolId].metaDescription, toolId).toMatch(/[\u0980-\u09FF]/);
+    }
+    expect(getToolContent('bn', 'split-pdf')?.title).toBe('PDF বিভক্ত করুন');
+  });
+
+  it('provides complete Bengali tool pages without English fallback', () => {
+    const bangla = /[\u0980-\u09FF]/;
+
+    for (const toolId of Object.keys(toolContentEn)) {
+      const en = toolContentEn[toolId];
+      const bn = toolContentBn[toolId];
+
+      expect(getToolContent('bn', toolId), toolId).toBe(bn);
+      expect(bn.description, toolId).toMatch(bangla);
+      expect(bn.keywords, toolId).toHaveLength(en.keywords.length);
+      expect(bn.howToUse, toolId).toHaveLength(en.howToUse.length);
+      expect(bn.useCases, toolId).toHaveLength(en.useCases.length);
+      expect(bn.faq, toolId).toHaveLength(en.faq.length);
+      for (const step of bn.howToUse) expect(step.description, toolId).toMatch(bangla);
+      for (const useCase of bn.useCases) expect(useCase.description, toolId).toMatch(bangla);
+      for (const item of bn.faq) {
+        expect(item.question, toolId).toMatch(bangla);
+        expect(item.answer, toolId).toMatch(bangla);
+      }
+    }
   });
 
   it('keeps Chinese tool titles localized instead of falling back to English slugs', () => {

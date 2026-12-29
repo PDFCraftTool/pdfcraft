@@ -70,6 +70,18 @@ describe('i18n Property Tests', () => {
     expect(getLocalizedPath('tools/merge-pdf', 'sv')).toBe('/sv/tools/merge-pdf');
   });
 
+  it('registers Bengali metadata and replaces locale prefixes safely', () => {
+    expect(localeConfig.bn).toEqual({
+      name: 'Bengali',
+      nativeName: 'বাংলা',
+      direction: 'ltr',
+      dateFormat: 'DD/MM/YYYY',
+    });
+    expect(getLocalizedPath('/bn/tools/merge-pdf', 'en')).toBe('/en/tools/merge-pdf');
+    expect(getLocalizedPath('/zh-TW/tools/merge-pdf', 'bn')).toBe('/bn/tools/merge-pdf');
+    expect(getLocalizedPath('/bn', 'bn')).toBe('/bn/');
+  });
+
   /**
    * Property: Default locale is always in supported locales
    */
