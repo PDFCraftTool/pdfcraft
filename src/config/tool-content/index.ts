@@ -21,6 +21,7 @@ export { toolContentPl } from './pl';
 export { toolContentCs } from './cs';
 export { toolContentHi } from './hi';
 export { toolContentSv } from './sv';
+export { toolContentBn } from './bn';
 
 import { toolContentEn } from './en';
 import { toolContentJa } from './ja';
@@ -40,6 +41,7 @@ import { toolContentPl } from './pl';
 import { toolContentCs } from './cs';
 import { toolContentHi } from './hi';
 import { toolContentSv } from './sv';
+import { toolContentBn } from './bn';
 import { ToolContent } from '@/types/tool';
 import type { Locale } from '@/lib/i18n/config';
 
@@ -73,6 +75,7 @@ export function getToolContent(locale: Locale, toolId: string): ToolContent | un
     cs: toolContentCs,
     hi: toolContentHi,
     sv: toolContentSv,
+    bn: toolContentBn,
   };
 
   const localeContent = contentMap[locale];

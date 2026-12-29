@@ -250,6 +250,7 @@ export function generateWebPageSchema(
     cs: 'cs-CZ',
     hi: 'hi-IN',
     sv: 'sv-SE',
+    bn: 'bn-BD',
   };
 
   return {

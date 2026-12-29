@@ -29,6 +29,7 @@ import plMessages from '../../../messages/pl.json';
 import csMessages from '../../../messages/cs.json';
 import hiMessages from '../../../messages/hi.json';
 import svMessages from '../../../messages/sv.json';
+import bnMessages from '../../../messages/bn.json';
 
 // Map of locale to messages
 const LOCALE_MESSAGES: Record<Locale, Record<string, unknown>> = {
@@ -51,6 +52,7 @@ const LOCALE_MESSAGES: Record<Locale, Record<string, unknown>> = {
   cs: csMessages,
   hi: hiMessages,
   sv: svMessages,
+  bn: bnMessages,
 };
 
 /**
