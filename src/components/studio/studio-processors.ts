@@ -210,6 +210,8 @@ export async function executeStudioOperation(
 ): Promise<Blob> {
   const toolId = normalizeStudioToolId(rawToolId);
   let processor: any;
+  let dispatchOptions = options;
+  let useStudioOrganize = false;
 
   switch (toolId) {
     case 'rotate-pdf': {
@@ -543,10 +545,26 @@ export async function executeStudioOperation(
       processor = new MergePDFProcessor();
       break;
     }
-    case 'organize-pdf':
+    case 'organize-pdf': {
+      const { OrganizePDFProcessor } = await import('@/lib/pdf/processors/organize');
+      processor = new OrganizePDFProcessor();
+      if (Object.prototype.hasOwnProperty.call(options, 'pageOrder')) {
+        dispatchOptions = { pageOrder: options.pageOrder };
+      } else {
+        useStudioOrganize = true;
+        dispatchOptions = {
+          sortMode: options.sortMode,
+          customOrder: options.customOrder,
+          rotateAll: options.rotateAll,
+          deletePages: options.deletePages,
+        };
+      }
+      break;
+    }
     case 'pdf-multi-tool': {
       const { OrganizePDFProcessor } = await import('@/lib/pdf/processors/organize');
       processor = new OrganizePDFProcessor();
+      dispatchOptions = { pageOrder: options.pageOrder };
       break;
     }
     case 'rotate-custom': {
@@ -591,10 +609,15 @@ export async function executeStudioOperation(
     ? [file, ...options.additionalFiles]
     : [file];
 
-  const output = await processor.process({
-    files: inputFiles,
-    options,
-  });
+  const output = useStudioOrganize
+    ? await processor.processStudio({
+        files: inputFiles,
+        options: dispatchOptions,
+      })
+    : await processor.process({
+        files: inputFiles,
+        options: dispatchOptions,
+      });
 
   if (!output.success || !output.result) {
     throw new Error(output.error?.message || 'Operation failed');

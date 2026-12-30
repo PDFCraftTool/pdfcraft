@@ -983,8 +983,6 @@ export function OrganizeToolOptions({
     case 'organize-pdf': {
       const sortMode = options.sortMode || 'original';
       const customOrder = options.customOrder || '';
-      const rotateAll = options.rotateAll ?? 0;
-      const deletePages = options.deletePages || '';
 
       return (
         <div className="space-y-4">
@@ -1027,32 +1025,6 @@ export function OrganizeToolOptions({
                   />
                 </div>
               )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs pt-1">
-              <div>
-                <label className="text-muted-foreground block mb-1">{isZh ? '统一旋转页面' : 'Rotate All Pages'}</label>
-                <select
-                  value={rotateAll}
-                  onChange={(e) => onChange('rotateAll', parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background"
-                >
-                  <option value={0}>{isZh ? '不旋转 (0°)' : 'No Rotation (0°)'}</option>
-                  <option value={90}>{isZh ? '顺时针 90°' : 'Clockwise 90°'}</option>
-                  <option value={180}>{isZh ? '旋转 180°' : 'Rotate 180°'}</option>
-                  <option value={270}>{isZh ? '逆时针 90° (270°)' : 'Counter-Clockwise 90°'}</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-muted-foreground block mb-1">{isZh ? '剔除页码 (可选)' : 'Delete Pages (Optional)'}</label>
-                <input
-                  type="text"
-                  value={deletePages}
-                  onChange={(e) => onChange('deletePages', e.target.value)}
-                  placeholder={isZh ? '如 2, 4' : 'e.g. 2, 4'}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background"
-                />
-              </div>
             </div>
           </div>
         </div>
