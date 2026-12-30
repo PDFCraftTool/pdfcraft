@@ -190,7 +190,7 @@ export const getToolDefaultOptions = (id: string, isZh: boolean = false): Record
     case 'psd-to-pdf':
       return { margin: 36, centerImage: true, scaleToFit: true };
     case 'organize-pdf':
-      return { sortMode: 'original', customOrder: '', rotateAll: 0, deletePages: '' };
+      return { sortMode: 'original', customOrder: '' };
     case 'pdf-multi-tool':
       return { reversePages: false, stripBlank: false, batchRotate: 0, insertBlank: 'none' };
     case 'rotate-custom':
