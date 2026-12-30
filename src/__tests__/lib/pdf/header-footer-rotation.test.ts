@@ -5,9 +5,10 @@ import { addHeaderFooter } from '@/lib/pdf/processors/header-footer';
 const WIDTH = 200;
 const HEIGHT = 300;
 
-async function fixture(rotation: number): Promise<File> {
+async function fixture(rotation: number, crop?: [number, number, number, number]): Promise<File> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([WIDTH, HEIGHT]);
+  if (crop) page.setCropBox(...crop);
   page.setRotation(degrees(rotation));
   const bytes = new Uint8Array(await pdf.save());
   const file = new File([bytes as BlobPart], 'source.pdf', { type: 'application/pdf' });
@@ -72,4 +73,17 @@ describe.each([0, 90, 180, 270])('text added to a page with /Rotate %i', rotatio
     expectUpright(rotation, header, { fromLeft: 40, fromTop: 40 });
     expectUpright(rotation, footer, { fromLeft: 40, fromBottom: 40 });
   });
+});
+
+it('measures header and footer margins from the intersection of the crop and media boxes', async () => {
+  // The visible rectangle runs from (0, 60) to (160, 270).
+  const result = await addHeaderFooter(await fixture(0, [-20, 60, 180, 210]), {
+    header: { left: 'Header' },
+    footer: { left: 'Footer' },
+    margin: 20,
+  });
+  expect(result.success).toBe(true);
+  const [header, footer] = textMatrices(await load(result.result as Blob));
+  expectUpright(0, header, { fromLeft: 20, fromTop: 50 });
+  expectUpright(0, footer, { fromLeft: 20, fromBottom: 80 });
 });

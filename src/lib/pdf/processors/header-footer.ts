@@ -7,7 +7,7 @@ import type { ProcessInput, ProcessOutput, ProgressCallback } from '@/types/pdf'
 import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
 import { loadPdfLib } from '../loader';
-import { getPageView } from '../page-view';
+import { getVisiblePageView } from '../page-view';
 import { drawMarked, removeMarkedStreams } from '../marked-streams';
 
 // Marks the content streams this processor adds
@@ -114,7 +114,7 @@ export class HeaderFooterProcessor extends BasePDFProcessor {
         if (hfOptions.skipFirstPage && i === 0) continue;
 
         const page = pdf.getPage(i);
-        const { width, height, place } = getPageView(page);
+        const { width, height, place } = getVisiblePageView(page);
         const margin = hfOptions.margin || 30;
         const fontSize = hfOptions.fontSize || 10;
         const pageNum = i + 1;

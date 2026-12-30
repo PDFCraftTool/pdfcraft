@@ -7,7 +7,7 @@ import type { ProcessInput, ProcessOutput, ProgressCallback } from '@/types/pdf'
 import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
 import { loadPdfLib } from '../loader';
-import { getPageView } from '../page-view';
+import { getVisiblePageView } from '../page-view';
 import { drawMarked, removeMarkedStreams } from '../marked-streams';
 
 export interface PageNumberOptions {
@@ -123,7 +123,7 @@ export class PageNumbersProcessor extends BasePDFProcessor {
         if (pageMode === 'even-only' && isOddPage) continue;
 
         const page = pdf.getPage(i);
-        const { width, height, place } = getPageView(page);
+        const { width, height, place } = getVisiblePageView(page);
 
         const displayNum = pageNum + numbering.offset;
         const adjustedTotal = numbering.total;
