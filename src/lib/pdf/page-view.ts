@@ -20,8 +20,21 @@ export interface PageView {
   place(x: number, y: number): { x: number; y: number; angle: number };
 }
 
-export function getPageView(page: PDFPage): PageView {
-  const { x: boxX, y: boxY, width: pageWidth, height: pageHeight } = page.getMediaBox();
+/** Position margin text relative to the part of the page visible in a viewer. */
+export function getVisiblePageView(page: PDFPage): PageView {
+  const media = page.getMediaBox();
+  const crop = page.getCropBox();
+  const x = Math.max(media.x, crop.x);
+  const y = Math.max(media.y, crop.y);
+  const width = Math.min(media.x + media.width, crop.x + crop.width) - x;
+  const height = Math.min(media.y + media.height, crop.y + crop.height) - y;
+
+  // Fall back to the media box if the crop is empty or outside the page.
+  return getPageView(page, width > 0 && height > 0 ? { x, y, width, height } : media);
+}
+
+export function getPageView(page: PDFPage, box = page.getMediaBox()): PageView {
+  const { x: boxX, y: boxY, width: pageWidth, height: pageHeight } = box;
   const quarterTurns = ((page.getRotation().angle % 360) + 360) % 360 / 90;
   const turned = quarterTurns % 2 === 1;
 

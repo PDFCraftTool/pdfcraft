@@ -5,9 +5,10 @@ import { addPageNumbers } from '@/lib/pdf/processors/page-numbers';
 const WIDTH = 200;
 const HEIGHT = 300;
 
-async function fixture(rotation: number): Promise<File> {
+async function fixture(rotation: number, crop?: [number, number, number, number]): Promise<File> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([WIDTH, HEIGHT]);
+  if (crop) page.setCropBox(...crop);
   page.setRotation(degrees(rotation));
   const bytes = new Uint8Array(await pdf.save());
   const file = new File([bytes as BlobPart], 'source.pdf', { type: 'application/pdf' });
@@ -69,4 +70,30 @@ describe.each([0, 90, 180, 270])('text added to a page with /Rotate %i', rotatio
     const [matrix] = textMatrices(pdf);
     expectUpright(rotation, matrix, { fromLeft: 30, fromBottom: 30 });
   });
+});
+
+it.each([
+  [0, 50, 70],
+  [90, 130, 70],
+  [180, 130, 210],
+  [270, 50, 210],
+])('keeps the page number inside the visible bottom-left corner at %i degrees', async (rotation, x, y) => {
+  const result = await addPageNumbers(await fixture(rotation, [40, 60, 100, 160]), {
+    position: 'bottom-left', margin: 10,
+  });
+  expect(result.success).toBe(true);
+  const pdf = await load(result.result as Blob);
+  expect(pdf.getPage(0).getCropBox()).toEqual({ x: 40, y: 60, width: 100, height: 160 });
+  const [matrix] = textMatrices(pdf);
+  expect(matrix[4]).toBeCloseTo(x);
+  expect(matrix[5]).toBeCloseTo(y);
+});
+
+it('falls back to the media box when the crop lies outside the page', async () => {
+  const result = await addPageNumbers(await fixture(0, [250, 350, 100, 160]), {
+    position: 'bottom-left', margin: 10,
+  });
+  expect(result.success).toBe(true);
+  const [matrix] = textMatrices(await load(result.result as Blob));
+  expectUpright(0, matrix, { fromLeft: 10, fromBottom: 10 });
 });
