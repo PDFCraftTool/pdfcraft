@@ -6,7 +6,7 @@ import { FileUploader } from '../FileUploader';
 import { ProcessingProgress, ProcessingStatus } from '../ProcessingProgress';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 import { 
   FileText, 
   HelpCircle, 
@@ -120,8 +120,7 @@ export function ComparePDFsTool({ className = '' }: ComparePDFsToolProps) {
    */
   const loadPDF = useCallback(async (file: File, slotNum: 1 | 2): Promise<PDFFile | null> => {
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfjsWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfjs();
 
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

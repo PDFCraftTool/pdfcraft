@@ -8,7 +8,7 @@ import { DownloadButton } from '../DownloadButton';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { deletePages, parsePageSelection } from '@/lib/pdf/processors/delete';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 import { useSelectAllShortcut } from '@/hooks/useSelectAllShortcut';
 import type { ProcessOutput } from '@/types/pdf';
 
@@ -58,8 +58,7 @@ export function DeletePagesTool({ className = '' }: DeletePagesToolProps) {
     setPagePreviews([]);
     
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfjsWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfjs();
       
       const arrayBuffer = await pdfFile.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

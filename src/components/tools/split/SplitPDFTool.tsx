@@ -19,7 +19,7 @@ import {
 } from '@/lib/pdf';
 import { createZip } from '@/lib/zip';
 import { saveBlobFile } from '@/lib/tauri-bridge';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 import { useSelectAllShortcut } from '@/hooks/useSelectAllShortcut';
 import type { SplitOptions, PageRange, ProcessOutput } from '@/types/pdf';
 
@@ -84,8 +84,7 @@ export function SplitPDFTool({ className = '' }: SplitPDFToolProps) {
     setBookmarkLabels([]);
 
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfjsWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfjs();
 
       const arrayBuffer = await pdfFile.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

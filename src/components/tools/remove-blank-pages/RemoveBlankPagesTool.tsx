@@ -7,7 +7,7 @@ import { ProcessingProgress, ProcessingStatus } from '../ProcessingProgress';
 import { DownloadButton } from '../DownloadButton';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 import { removeBlankPages } from '@/lib/pdf/processors/remove-blank-pages';
 import type { ProcessOutput } from '@/types/pdf';
 import { 
@@ -112,8 +112,7 @@ export function RemoveBlankPagesTool({ className = '' }: RemoveBlankPagesToolPro
     setResult(null);
 
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfjsWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfjs();
 
       const arrayBuffer = await selectedFile.arrayBuffer();
       const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

@@ -57,9 +57,8 @@ export function WorkflowPreview({ nodes, edges, inputFiles, isVisible, onToggle 
                 const isImage = file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|bmp|svg)$/i.test(file.name);
 
                 if (isPdf) {
-                    const pdfjsLib = await import('pdfjs-dist');
-                    const { configurePdfjsWorker } = await import('@/lib/pdf/loader');
-                    configurePdfjsWorker(pdfjsLib);
+                    const { loadPdfjs } = await import('@/lib/pdf/loader');
+                    const pdfjsLib = await loadPdfjs();
 
                     const arrayBuffer = await file.arrayBuffer();
                     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

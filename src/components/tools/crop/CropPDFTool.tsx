@@ -151,13 +151,8 @@ export function CropPDFTool({ className = '' }: CropPDFToolProps) {
 
     try {
       // Dynamic import to avoid SSR issues with Promise.withResolvers
-      const pdfjsLib = await import('pdfjs-dist');
-      const { configurePdfjsWorker } = await import('@/lib/pdf/loader');
-
-      // Configure worker (only happens once, loader checks internally)
-      if (typeof window !== 'undefined' && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        configurePdfjsWorker(pdfjsLib);
-      }
+      const { loadPdfjs } = await import('@/lib/pdf/loader');
+      const pdfjsLib = await loadPdfjs();
 
       const arrayBuffer = await file.arrayBuffer();
       const pdfDoc = await pdfjsLib.getDocument(arrayBuffer).promise;

@@ -21,6 +21,7 @@ let pdfLibLoadingPromise: Promise<PDFLibModule> | null = null;
 let pdfjsLoadingPromise: Promise<PDFJSModule> | null = null;
 
 import { withBasePath } from '../utils/path';
+import { PDFJS_CONFIG } from './config';
 
 // Worker configuration flag
 let workerConfigured = false;
@@ -38,6 +39,29 @@ export function configurePdfjsWorker(pdfjsLib: PDFJSModule): void {
     pdfjsLib.GlobalWorkerOptions.workerSrc = withBasePath('/workers/pdf.worker.min.js');
     workerConfigured = true;
   }
+}
+
+/**
+ * Make getDocument() pass the location of the character maps and standard fonts.
+ * Without them PDF.js silently skips the text of every font that uses a
+ * predefined character map, which is common in Chinese, Japanese and Korean PDFs.
+ */
+export function withDocumentDefaults(pdfjsLib: PDFJSModule): PDFJSModule {
+  const getDocument: PDFJSModule['getDocument'] = (src) => {
+    const params =
+      typeof src === 'string' || src instanceof URL ? { url: src }
+        : src instanceof ArrayBuffer || ArrayBuffer.isView(src) ? { data: src }
+          : src;
+
+    return pdfjsLib.getDocument({
+      cMapUrl: PDFJS_CONFIG.cMapUrl,
+      cMapPacked: PDFJS_CONFIG.cMapPacked,
+      standardFontDataUrl: PDFJS_CONFIG.standardFontDataUrl,
+      ...params,
+    });
+  };
+
+  return { ...pdfjsLib, getDocument };
 }
 
 /**
@@ -78,9 +102,11 @@ export async function loadPdfjs(): Promise<PDFJSModule> {
   pdfjsLoadingPromise = import('pdfjs-dist').then((module) => {
     // Configure worker using centralized function
     configurePdfjsWorker(module);
-    pdfjsInstance = module;
+    pdfjsInstance = withDocumentDefaults(module);
+    return pdfjsInstance;
+  }).finally(() => {
+    // Also after a failed download, so that the next call can try again
     pdfjsLoadingPromise = null;
-    return module;
   });
 
   return pdfjsLoadingPromise;

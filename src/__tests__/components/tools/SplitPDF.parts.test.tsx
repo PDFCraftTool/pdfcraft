@@ -17,7 +17,7 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/lib/pdf/loader', () => ({
-  configurePdfjsWorker: vi.fn(),
+  loadPdfjs: () => import('pdfjs-dist'),
 }));
 
 vi.mock('pdfjs-dist', () => ({

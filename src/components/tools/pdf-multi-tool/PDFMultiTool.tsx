@@ -7,7 +7,7 @@ import { ProcessingProgress, ProcessingStatus } from '../ProcessingProgress';
 import { DownloadButton } from '../DownloadButton';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 import { saveBlobFile } from '@/lib/tauri-bridge';
 import { useSelectAllShortcut } from '@/hooks/useSelectAllShortcut';
 
@@ -95,8 +95,7 @@ export function PDFMultiTool({ className = '' }: PDFMultiToolProps) {
     setError(null);
 
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfjsWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfjs();
 
       const newPreviews: PagePreview[] = [...existingPages];
       const newSourceFiles: SourceFile[] = [...sourceFiles];
