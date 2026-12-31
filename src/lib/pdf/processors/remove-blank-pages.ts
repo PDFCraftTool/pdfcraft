@@ -6,7 +6,7 @@
 import type { ProcessInput, ProcessOutput, ProgressCallback } from '@/types/pdf';
 import { PDFErrorCode } from '@/types/pdf';
 import { BasePDFProcessor } from '../processor';
-import { loadPdfLib, configurePdfjsWorker } from '../loader';
+import { loadPdfLib, loadPdfjs } from '../loader';
 
 export interface RemoveBlankPagesOptions {
   threshold?: number; // 0-100, percentage of white pixels to consider blank
@@ -35,8 +35,7 @@ export class RemoveBlankPagesProcessor extends BasePDFProcessor {
     try {
       this.updateProgress(5, 'Loading libraries...');
       const pdfLib = await loadPdfLib();
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfjsWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfjs();
 
       this.updateProgress(15, 'Loading PDF...');
       const file = files[0];

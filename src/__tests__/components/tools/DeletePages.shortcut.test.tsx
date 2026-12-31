@@ -23,7 +23,7 @@ vi.mock('@/components/tools/FileUploader', () => ({
 }));
 
 vi.mock('@/lib/pdf/loader', () => ({
-  configurePdfjsWorker: vi.fn(),
+  loadPdfjs: () => import('pdfjs-dist'),
 }));
 
 vi.mock('pdfjs-dist', () => ({

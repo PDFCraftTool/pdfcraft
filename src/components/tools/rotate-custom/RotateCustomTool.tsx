@@ -8,7 +8,7 @@ import { DownloadButton } from '../DownloadButton';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { rotateCustom } from '@/lib/pdf/processors/rotate-custom-processor';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 import type { ProcessOutput } from '@/types/pdf';
 
 export interface RotateCustomToolProps {
@@ -56,8 +56,7 @@ export function RotateCustomTool({ className = '' }: RotateCustomToolProps) {
         setPagePreviews([]);
 
         try {
-            const pdfjsLib = await import('pdfjs-dist');
-            configurePdfjsWorker(pdfjsLib);
+            const pdfjsLib = await loadPdfjs();
 
             const arrayBuffer = await pdfFile.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

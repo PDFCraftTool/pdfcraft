@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '../ui/Button';
-import { configurePdfjsWorker } from '@/lib/pdf/loader';
+import { loadPdfjs } from '@/lib/pdf/loader';
 
 export interface FilePreviewProps {
   /** File to preview */
@@ -85,10 +85,7 @@ export const FilePreview: React.FC<FilePreviewProps> = ({
 
       try {
         // Dynamically import pdfjs-dist
-        const pdfjsLib = await import('pdfjs-dist');
-        
-        // Set worker source
-        configurePdfjsWorker(pdfjsLib);
+        const pdfjsLib = await loadPdfjs();
 
         // Create blob URL
         const url = URL.createObjectURL(file);
